@@ -19,8 +19,8 @@ pensado para formación local en equipos propios o laboratorios autorizados.
   servidor para observar o alterar el tráfico.
 - Por qué **HTTP** (sin cifrar) deja las credenciales a la vista de quien esté en medio.
 - Cómo usar **mitmproxy** como proxy inverso para capturar una petición de login.
-- Por qué los sitios serios usan **HTTPS** y **HSTS**, y por qué este ataque está
-  obsoleto frente a ellos.
+- Por qué los sitios serios usan **HTTPS** y **HSTS**, y por qué este ataque deja
+  de funcionar frente a ellos.
 
 ## Requisitos
 
@@ -72,7 +72,8 @@ mitmweb --mode reverse:http://127.0.0.1:8090 \
 
 - `--mode reverse:...` reenvía todo lo que reciba a la aplicación real (nginx).
 - `-p 8091` es el puerto por el que entrará la «víctima».
-- `--web-port 8092` es el panel de mitmproxy (los 8090/8091 están ocupados).
+- `--web-port 8092` es el panel de mitmproxy. Por defecto usaría el 8081, que es el
+  puerto del laboratorio de soporte 502 de `lab-nginx-codigos`.
 - `--listen-host 127.0.0.1` lo mantiene en tu equipo: nada se expone a la red.
 
 ### 2. La víctima inicia sesión
@@ -82,8 +83,12 @@ inicia sesión con las credenciales de demostración. Para ella todo parece norm
 
 ### 3. Lo que ve el atacante
 
-En el panel de mitmproxy (<http://127.0.0.1:8092>), filtra por `~m POST` y abre la
-petición de `/login`:
+Abre el panel de mitmproxy con el enlace que `mitmweb` muestra en la terminal al
+arrancar. En las versiones 11.1.2 y posteriores, ese enlace lleva un token
+(`http://127.0.0.1:8092/?token=...`); sin él, el panel no te deja entrar. En
+versiones más antiguas basta con <http://127.0.0.1:8092>.
+
+En el panel, filtra por `~m POST` y abre la petición de `/login`:
 
 - En **Request** verás el cuerpo `usuario=cliente.demo&clave=Nebula-Lab-2026` en
   **texto plano**.
@@ -94,9 +99,12 @@ petición de `/login`:
 
 - El candado dibujado dentro de la página («Conexión segura») **no significa nada**: es
   solo un icono. El cifrado real es el de `https://` y el candado del navegador.
-- Con **HTTPS**, el atacante solo vería datos cifrados.
+- Con **HTTPS**, el atacante solo vería tráfico cifrado: sabría a qué servidor te
+  conectas, pero no tu usuario, tu contraseña ni tu cookie.
 - Los sitios serios usan **HSTS** (una política que obliga al navegador a usar siempre
-  HTTPS), que impide incluso forzar la bajada a HTTP (*SSL stripping*).
+  HTTPS), que impide forzar la bajada a HTTP (*SSL stripping*). Protege a partir de la
+  primera visita por HTTPS, o desde el principio si el dominio está en la lista de
+  precarga de HSTS de los navegadores.
 - **Nunca** introduzcas credenciales reales en un sitio `http://`.
 
 ## Cómo funciona por dentro
